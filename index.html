@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unidade Global: Pinte a Consciência</title>
+    <style>
+        /* ESTILOS CSS */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #6c5ce7;
+            margin-bottom: 20px;
+        }
+
+        /* Controles (Paleta, Tamanho do Pincel) */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 550px;
+        }
+
+        .color-palette {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            width: 100%;
+        }
+
+        .color-swatch {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: transform 0.1s, border-color 0.2s;
+        }
+
+        .color-swatch.selected {
+            border-color: #6c5ce7;
+            transform: scale(1.1);
+        }
+        
+        .brush-size-control {
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            color: #6c5ce7;
+        }
+
+        #brushSize {
+            width: 150px;
+        }
+
+        /* Canvas */
+        #coloringCanvas {
+            border: 5px solid #6c5ce7;
+            background-color: white;
+            cursor: crosshair;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Mensagem abaixo do desenho */
+        .drawing-caption {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-top: 25px;
+            text-align: center;
+            max-width: 500px;
+            line-height: 1.5;
+        }
+
+        /* Botões de Ação */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background-color: #00b894;
+            color: white;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button.clear-button {
+            background-color: #ff7675;
+        }
+        button.clear-button:hover {
+            background-color: #e15c5b;
+        }
+
+        button:hover {
+            background-color: #00997a;
+        }
+
+        /* Mensagem Final (Motivacional) */
+        #finalMessage {
+            margin-top: 30px;
+            font-size: 1.6em;
+            color: #d63031;
+            font-weight: bold;
+            display: none;
+            text-align: center;
+            max-width: 700px;
+            line-height: 1.5;
+            padding: 15px;
+            border: 2px solid #d63031;
+            border-radius: 10px;
+            background-color: #ffebee;
+            box-shadow: 0 5px 15px rgba(214, 48, 49, 0.2);
+            animation: fadeIn 1s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Unidade Global: Pinte a Consciência</h1>
+
+    <div class="controls">
+        <h2>Escolha sua cor:</h2>
+        <div class="color-palette" id="colorPalette">
+            </div>
+        <div class="brush-size-control">
+            <label for="brushSize">Tamanho do Pincel:</label>
+            <input type="range" id="brushSize" min="5" max="50" value="10">
+        </div>
+    </div>
+
+    <canvas id="coloringCanvas" width="500" height="500"></canvas>
+    
+    <p class="drawing-caption">
+        O mundo seria mais lindo, se tivesse mais cor, diga não ao preconceito e sim à liberdade.
+    </p>
+
+    <div class="action-buttons">
+        <button class="clear-button" onclick="clearCanvas()">Limpar Tela</button>
+        <button onclick="showFinalMessage()">Finalizar Pintura</button>
+    </div>
+
+    <p id="finalMessage">O passado pode nos ensinar, mas é o presente que nos dá o poder de moldar quem somos e quem seremos.</p>
+
+    <audio id="background-music" loop autoplay>
+        Seu navegador não suporta o elemento de áudio.
+    </audio>
+
+    <script>
+        // JAVASCRIPT: LÓGICA DA PINTURA
+        
+        const canvas = document.getElementById('coloringCanvas');
+        const ctx = canvas.getContext('2d');
+        const brushSizeInput = document.getElementById('brushSize');
+        const colorPalette = document.getElementById('colorPalette');
+        const finalMessage = document.getElementById('finalMessage');
+        const music = document.getElementById('background-music');
+
+        let isDrawing = false;
+        let currentColor = '#000000'; 
+        let currentSize = 10;
+        
+        // Paleta de cores (Diversidade e Inclusão)
+        const colors = [
+            '#000000',      // Preto
+            '#FFFFFF',      // Branco
+            '#FF0000',      // Vermelho
+            '#FF8C00',      // Laranja
+            '#FFD700',      // Amarelo
+            '#008000',      // Verde
+            '#0000FF',      // Azul
+            '#800080',      // Roxo
+            '#964B00',      // Marrom
+            '#A52A2A',      // Castanho
+            '#DAA520',      // Dourado
+            '#FF69B4',      // Rosa
+            '#ADFF2F',      // Verde-limão
+            '#4682B4'       // Azul Aço
+        ];
+        
+        // --- 1. Desenho da Imagem Base no Canvas ---
+        
+        function drawLineArt() {
+            // Desenha um fundo branco limpo
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#333';
+            ctx.beginPath();
+
+            // Desenho do Globo (Círculo Grande)
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 150;
+            
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Linhas de continente (simples)
+            ctx.moveTo(centerX - 100, centerY - 50);
+            ctx.bezierCurveTo(centerX - 50, centerY - 150, centerX + 50, centerY - 150, centerX + 100, centerY - 50);
+            ctx.stroke();
+
+            ctx.moveTo(centerX - 100, centerY + 50);
+            ctx.bezierCurveTo(centerX - 50, centerY + 150, centerX + 50, centerY + 150, centerX + 100, centerY + 50);
+            ctx.stroke();
+
+            // Círculo de Crianças de Mãos Dadas (Arcos Simples)
+            const childRadius = 180;
+            const numChildren = 6;
+            
+            for (let i = 0; i < numChildren; i++) {
+                const angle = (i / numChildren) * Math.PI * 2;
+                const x = centerX + childRadius * Math.cos(angle);
+                const y = centerY + childRadius * Math.sin(angle);
+                
+                // Desenha a cabeça (círculo)
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Desenha o corpo (retângulo vertical simples)
+                ctx.strokeRect(x - 15, y + 20, 30, 40);
+            }
+            ctx.closePath();
+            
+            // Texto temático no centro
+            ctx.font = 'bold 24px Arial';
+            ctx.fillStyle = '#6c5ce7';
+            ctx.textAlign = 'center';
+            ctx.fillText('NOSSAS CORES', centerX, centerY + 10);
+        }
+
+        // --- 2. Inicialização da Paleta ---
+        
+        function initializePalette() {
+            colors.forEach(color => {
+                const swatch = document.createElement('div');
+                swatch.className = 'color-swatch';
+                swatch.style.backgroundColor = color;
+                swatch.setAttribute('data-color', color);
+                
+                swatch.addEventListener('click', () => selectColor(swatch, color));
+                colorPalette.appendChild(swatch);
+            });
+            selectColor(colorPalette.firstChild, colors[0]);
+        }
+
+        function selectColor(element, color) {
+            document.querySelectorAll('.color-swatch').forEach(sw => sw.classList.remove('selected'));
+            element.classList.add('selected');
+            currentColor = color;
+        }
+        
+        // --- 3. Lógica do Desenho (Pintura Livre) ---
+
+        function startDrawing(e) {
+            isDrawing = true;
+            // Define a posição inicial correta
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+            // Não chame ctx.beginPath() aqui, ele deve ser chamado em startDrawing
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            ctx.lineWidth = currentSize;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = currentColor;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath(); // Inicia um novo caminho
+            ctx.moveTo(x, y); // Move o pincel para o novo ponto
+        }
+        
+        // --- 4. Funções de Controle ---
+
+        function clearCanvas() {
+            drawLineArt(); // Redesenha apenas a arte de linha original
+            finalMessage.style.display = 'none';
+        }
+
+        function showFinalMessage() {
+            finalMessage.style.display = 'block';
+        }
+
+        function updateBrushSize() {
+            currentSize = brushSizeInput.value;
+        }
+
+        function initializeMusic() {
+            music.volume = 0.2; 
+            music.play().catch(e => { console.log("Música bloqueada."); });
+        }
+
+        // --- 5. Eventos e Inicialização ---
+        
+        // Mouse Events
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+        canvas.addEventListener('mousemove', draw);
+        
+        // Touch Events
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startDrawing(e);
+        });
+        canvas.addEventListener('touchend', stopDrawing);
+        canvas.addEventListener('touchcancel', stopDrawing);
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            draw(e);
+        });
+
+        brushSizeInput.addEventListener('input', updateBrushSize);
+
+        initializePalette();
+        drawLineArt(); // Desenha a imagem base
+        initializeMusic();
+    </script>
+
+</body>
+</html>
